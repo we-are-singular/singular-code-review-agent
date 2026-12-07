@@ -107,7 +107,7 @@ PRs above 10,000 total added and deleted lines use a local diff of the pinned ba
 
 Canonical comment anchors remain complete and use compact inclusive ranges internally. Inventories retain exact line counts, and validation rejects comment spans that cross missing diff lines. See [Architecture](docs/architecture.md#the-six-lanes) for the representation and large-diff limits.
 
-The snapshot includes closing issue requirements and explicitly related issue and PR descriptions, decisions, commits, and discussion history. Related PR enrichment stops after one hop. Closing issues define claimed requirements; related references supply context. Publication rechecks their timestamps and PR heads.
+The snapshot includes closing issue requirements and explicitly related issue and PR descriptions, decisions, commits, and discussion history. Related PR enrichment stops after one hop. Closing issues define claimed requirements; related references supply context.
 
 ### Model judgment and application authority
 

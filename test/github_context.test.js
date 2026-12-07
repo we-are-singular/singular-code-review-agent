@@ -284,7 +284,7 @@ test("snapshot gathering loads PR 1875 through the live client's union resolver"
   client.getIssueOrPullRequest = liveClient.getIssueOrPullRequest
   const snapshot = await session.snapshot()
   assert.equal(snapshot.context.pullRequests[0].number, 1875)
-  await session.assertReviewContextUnchanged()
+  await session.assertPullRequestHeadUnchanged()
 })
 
 test("a complete review gives every lane related PR history and passes publication checks", async t => {
@@ -338,23 +338,28 @@ test("PR-only related context is rendered and cross-repository PR reads stay sco
   assert.deepEqual(snapshot.context.issues, [])
   assert.equal(snapshot.context.pullRequests[0].repository, "other/project")
   assert.match(renderIssuesContext(snapshot), /other\/project#91/u)
-  await session.assertReviewContextUnchanged()
+  await session.assertPullRequestHeadUnchanged()
 })
 
-test("freshness checks re-resolve both issues and PRs outside the snapshot cache", async () => {
-  const { session, pulls } = fixture()
+test("freshness checks ignore PR description and referenced context edits, failing only on head changes", async () => {
+  const { session, pulls, issues } = fixture()
   await session.snapshot()
-  await session.assertReviewContextUnchanged()
+  await session.assertPullRequestHeadUnchanged()
 
+  const active = pulls.get(`${repository}#42`)
+  active.body = "Updated PR description with a checked box and no references."
   const related = pulls.get(`${repository}#1875`)
   related.headRefOid = "4".repeat(40)
-  await assert.rejects(session.assertReviewContextUnchanged(), /referenced.*changed/u)
-  related.headRefOid = "3".repeat(40)
   related.updatedAt = "2026-10-07T12:01:00Z"
-  await assert.rejects(session.assertReviewContextUnchanged(), /referenced.*changed/u)
+  issues.get(`${repository}#17`).updated_at = "2026-10-07T12:01:00Z"
+  issues.get(`${repository}#18`).updated_at = "2026-10-07T12:01:00Z"
+  await session.assertPullRequestHeadUnchanged()
+
+  active.headRefOid = "9".repeat(40)
+  await assert.rejects(session.assertPullRequestHeadUnchanged(), /pull request head changed during review/u)
 })
 
-test("many related PRs load and recheck with bounded concurrency without dropping evidence", async () => {
+test("many related PRs load with bounded concurrency without dropping evidence", async () => {
   const numbers = Array.from({ length: 10 }, (_, index) => 101 + index)
   const { session, client, pulls } = fixture(`related to ${numbers.map(number => `#${number}`).join(", ")}`)
   const earlier = pulls.get(`${repository}#1875`)
@@ -404,27 +409,13 @@ test("many related PRs load and recheck with bounded concurrency without droppin
     )
   }
 
-  peak = 0
-  const readReference = client.getIssueOrPullRequest
-  client.getIssueOrPullRequest = async (number, target) => {
-    active += 1
-    peak = Math.max(peak, active)
-    await new Promise(resolve => setImmediate(resolve))
-    const result = await readReference(number, target)
-    active -= 1
-    return result
+  let referenceRechecks = 0
+  client.getIssueOrPullRequest = async () => {
+    referenceRechecks += 1
+    throw new Error("freshness checks must not re-fetch related references")
   }
-  await session.assertReviewContextUnchanged()
-  assert.ok(peak > 1 && peak <= 4, `Reference freshness concurrency was ${peak}`)
-})
-
-test("closing and related issue edits still invalidate publication", async () => {
-  for (const number of [17, 18]) {
-    const { session, issues } = fixture()
-    await session.snapshot()
-    issues.get(`${repository}#${number}`).updated_at = "2026-10-07T12:01:00Z"
-    await assert.rejects(session.assertReviewContextUnchanged(), /referenced.*changed/u)
-  }
+  await session.assertPullRequestHeadUnchanged()
+  assert.equal(referenceRechecks, 0)
 })
 
 test("referenced API failures propagate instead of dropping review evidence", async () => {

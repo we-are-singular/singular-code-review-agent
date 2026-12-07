@@ -55,7 +55,7 @@ export const ReviewPublication: AML.Component = async () => {
   try {
     // Validation anchors belong to one immutable head. Re-review instead of
     // publishing comments prepared for a commit GitHub has already replaced.
-    await github.assertReviewContextUnchanged()
+    await github.assertPullRequestHeadUnchanged()
     if (plan.kind === "pr-comment") {
       await tools.postPrComment({})
     } else {

@@ -133,7 +133,7 @@ export function parseRelatedReferences(body: string, repository: string) {
   return [...references.values()]
 }
 
-/** Keeps gathering and publication on the same closing, related, and self-link rules. */
+/** Selects explicit related references while excluding closing issues and self-links. */
 export function selectRelatedReferences(input: {
   body: string
   repository: string
@@ -148,15 +148,4 @@ export function selectRelatedReferences(input: {
       !closingKeys.has(`${reference.repository}#${reference.number}`) &&
       !(reference.repository === input.repository && reference.number === input.prNumber)
   )
-}
-
-/** Defines one freshness vocabulary for reviewed records and uncached GitHub reads. */
-export function contextReferenceSignature(
-  reference:
-    | Pick<CompactIssueContext, "kind" | "relation" | "repository" | "number" | "updatedAt">
-    | Pick<CompactRelatedPullRequestContext, "kind" | "relation" | "repository" | "number" | "updatedAt" | "headRefOid">
-): string {
-  const signature = `${reference.kind}:${reference.relation}:${reference.repository}#${reference.number}@${reference.updatedAt || "unknown"}`
-  // A PR head can advance before its updatedAt timestamp changes.
-  return reference.kind === "pull_request" ? `${signature}:${reference.headRefOid || "unknown"}` : signature
 }

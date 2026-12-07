@@ -18,7 +18,6 @@ import type {
   ReviewThreadsResult
 } from "./client.js"
 import { GitHubContextService } from "./context.js"
-import { CONTEXT_REFERENCE_BATCH_SIZE, contextReferenceSignature, selectRelatedReferences } from "./context-model.js"
 import { ReviewEvidence } from "../review-evidence.js"
 import { ReviewDiff } from "../../lib/review-diff.js"
 import type { ReviewRequest, ReviewSnapshot } from "../../types/review.js"
@@ -312,12 +311,12 @@ export class GitHubReviewSession {
   }
 
   /** Refuses to publish evidence collected for a head GitHub has since replaced. */
-  async assertReviewContextUnchanged(): Promise<void> {
+  async assertPullRequestHeadUnchanged(): Promise<void> {
     const snapshot = await this.snapshot()
     const reviewed = snapshot.pullRequest
 
-    // Bypass the request cache for every freshness read. Cached evidence proves
-    // what was reviewed; these direct client reads prove what GitHub has now.
+    // Bypass the request cache for the freshness read. Cached evidence proves
+    // what was reviewed; this direct client read proves what GitHub has now.
     const current = await this.#github.getPullRequest(this.#request.prNumber, this.#request.repository)
     const reviewedHead = reviewed.headRefOid || reviewed.head?.sha || null
     const currentHead = current.headRefOid || current.head?.sha || null
@@ -327,79 +326,6 @@ export class GitHubReviewSession {
     }
     if (currentHead !== reviewedHead) {
       throw new Error(`pull request head changed during review: reviewed ${reviewedHead}, current ${currentHead}`)
-    }
-
-    // The description owns explicit `related to` references, so a body change
-    // can change both stated intent and the reference set without changing the head.
-    if (String(current.body || "") !== snapshot.context.description) {
-      throw new Error("pull request description or reference set changed during review; run the review again")
-    }
-
-    // Re-resolve GitHub-native closing references and explicit related clauses.
-    // Relationship type is part of the signature because `closes` is a claimed
-    // contract while `related` is enrichment only.
-    const closingIssues = await this.#github.listPullRequestClosingIssues(
-      this.#request.prNumber,
-      this.#request.repository
-    )
-    const related = selectRelatedReferences({
-      body: current.body || "",
-      repository: this.#request.repository,
-      prNumber: this.#request.prNumber,
-      closingIssues
-    })
-    // Resolve through the same union as gathering, but bypass the session cache.
-    // PR pushes can change the head even when updatedAt has not advanced yet.
-    const latestRelated: string[] = []
-    // Freshness must retain the gathering bound even for a long reference list.
-    for (let start = 0; start < related.length; start += CONTEXT_REFERENCE_BATCH_SIZE) {
-      latestRelated.push(
-        ...(await Promise.all(
-          related.slice(start, start + CONTEXT_REFERENCE_BATCH_SIZE).map(async reference => {
-            const resolved = await this.#github.getIssueOrPullRequest(reference.number, reference.repository)
-            if (resolved.kind === "issue") {
-              const issue = resolved.issue
-              return contextReferenceSignature({
-                kind: "issue",
-                relation: "related",
-                repository: issue.repository || reference.repository,
-                number: issue.number,
-                updatedAt: issue.updated_at || null
-              })
-            }
-            const pr = resolved.pullRequest
-            return contextReferenceSignature({
-              kind: "pull_request",
-              relation: "related",
-              repository: reference.repository,
-              number: pr.number,
-              updatedAt: pr.updatedAt || null,
-              headRefOid: pr.headRefOid || null
-            })
-          })
-        ))
-      )
-    }
-    const latestReferences = [
-      ...closingIssues.map(issue =>
-        contextReferenceSignature({
-          kind: "issue",
-          relation: "closes",
-          repository: issue.repository || this.#request.repository,
-          number: issue.number,
-          updatedAt: issue.updated_at || null
-        })
-      ),
-      ...latestRelated
-    ].toSorted()
-    const reviewedReferences = [...snapshot.context.issues, ...snapshot.context.pullRequests]
-      .map(contextReferenceSignature)
-      .toSorted()
-
-    // Issue `updatedAt` covers body, comment, and lifecycle changes without
-    // replaying every compact history event solely for a freshness comparison.
-    if (JSON.stringify(latestReferences) !== JSON.stringify(reviewedReferences)) {
-      throw new Error("referenced issue or pull request context changed during review; run the review again")
     }
   }
 

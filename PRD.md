@@ -80,7 +80,6 @@ Replies to existing inline threads remain inline replies. Top-level questions or
 - An incomplete provider attempt never produces a publishable result.
 - Audit failure never falls back to unaudited lane output.
 - Publication verifies the current head against the reviewed head.
-- Publication rechecks referenced issue timestamps and related PR timestamps and heads against the gathered context.
 - Model execution starts only when the checked-out commit matches the API snapshot.
 - Prepared GitHub writes are idempotent within a run.
 - An ambiguous mutation outcome is recorded and never replayed.

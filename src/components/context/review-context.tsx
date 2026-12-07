@@ -131,9 +131,9 @@ export const ReviewContextProvider: AML.Component<ReviewContextProviderProps> = 
     )
   }
 
-  // Metadata, diff, and referenced issues are separate GitHub reads. Recheck
-  // the complete claimed contract so no Agent can reason over a mixed snapshot.
-  await github.assertReviewContextUnchanged()
+  // Metadata and diff are separate GitHub reads. Recheck the pull request head
+  // so no Agent can reason over a mixed snapshot.
+  await github.assertPullRequestHeadUnchanged()
 
   // Queue validation depends on the captured diff and thread state, so create
   // all request-local workflow owners only after snapshot validation succeeds.

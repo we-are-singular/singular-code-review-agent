@@ -563,6 +563,34 @@ test("publication rejects findings when the pull request head changed during rev
   assert.deepEqual(github.writes, [])
 })
 
+test("publication succeeds when the pull request description changes during review", async t => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "aml-runtime-"))
+  t.after(() => fs.rmSync(workspace, { recursive: true, force: true }))
+  const github = githubFixture()
+  let reads = 0
+  github.client.getPullRequest = async prNumber => {
+    reads += 1
+    return {
+      number: prNumber,
+      title: "Change behavior",
+      body: reads <= 2 ? "Review this change." : "Review this change.\n\n- [x] Bot updated description",
+      author: { login: "author" },
+      headRefOid: "2222222222222222222222222222222222222222"
+    }
+  }
+  const provider = completeProvider()
+
+  const result = await runReview(options(github.client, workspace, { actionMode: "live" }), () => provider)
+
+  assert.equal(reads, 3)
+  assert.equal(result.publicationStatus, "completed")
+  assert.equal(result.publicationError, null)
+  assert.deepEqual(
+    github.writes.map(write => write.kind),
+    ["review"]
+  )
+})
+
 test("concurrent duplicate Tools share one live GitHub mutation", async () => {
   const github = githubFixture()
   github.client.createPullRequestComment = async (prNumber, body) => {
