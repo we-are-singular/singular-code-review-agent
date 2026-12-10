@@ -230,7 +230,19 @@ function runJudge({ model, jobDir, job, timeoutMs, files }) {
     mkdirSync(dataHome, { recursive: true })
     mkdirSync(cacheHome, { recursive: true })
     mkdirSync(stateHome, { recursive: true })
-    writeText(join(configHome, "opencode", "opencode.json"), "{}\n")
+    writeText(
+      join(configHome, "opencode", "opencode.json"),
+      `${JSON.stringify(
+        {
+          permissions: [
+            { action: "*", resource: "*", effect: "deny" },
+            { action: "read", resource: "*", effect: "allow" },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    )
     stageOpenCodeAuth(dataHome)
 
     const rawFile = files.raw
@@ -257,7 +269,6 @@ function runJudge({ model, jobDir, job, timeoutMs, files }) {
     ].filter((file) => existsSync(file))
     const args = [
       "run",
-      "--pure",
       "--model",
       model,
       "--format",

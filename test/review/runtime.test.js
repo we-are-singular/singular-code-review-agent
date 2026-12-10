@@ -436,20 +436,31 @@ sleep 30
     .split("\n")
   const config = JSON.parse(configText)
   assert.equal(config.model, "opencode-go/deepseek-v4-flash")
-  for (const tool of ["bash", "edit", "webfetch", "websearch"]) {
-    assert.equal(config.permission[tool], "deny")
+  const effectivePermission = (rules, action, resource = "*") =>
+    rules.findLast(rule => rule.action === action && rule.resource === resource)?.effect
+  for (const tool of ["shell", "edit", "webfetch", "websearch"]) {
+    assert.equal(effectivePermission(config.permissions, tool), "deny")
   }
-  assert.deepEqual(config.permission.external_directory, {
-    "*": "deny",
-    "/home/aml/.agents/skills/backend-architecture/*": "allow",
-    "/home/aml/.agents/skills/frontend-architecture/*": "allow"
-  })
-  assert.equal(config.experimental.continue_loop_on_deny, true)
-  assert.equal(config.permission.task, "deny")
-  assert.notEqual(config.tools["*"], true)
-  assert.notEqual(config.agent.aml.permission["*"], "allow")
-  for (const tool of ["bash", "edit", "webfetch", "websearch", "write"]) {
-    assert.equal(config.agent.aml.permission[tool], "deny")
+  assert.deepEqual(
+    config.permissions.filter(rule => rule.action === "external_directory"),
+    [
+      { action: "external_directory", resource: "*", effect: "deny" },
+      {
+        action: "external_directory",
+        resource: "/home/aml/.agents/skills/backend-architecture/*",
+        effect: "allow"
+      },
+      {
+        action: "external_directory",
+        resource: "/home/aml/.agents/skills/frontend-architecture/*",
+        effect: "allow"
+      }
+    ]
+  )
+  assert.equal(effectivePermission(config.permissions, "task"), "deny")
+  assert.notEqual(effectivePermission(config.agents.aml.permissions, "*"), "allow")
+  for (const tool of ["shell", "edit", "webfetch", "websearch"]) {
+    assert.equal(effectivePermission(config.agents.aml.permissions, tool), "deny")
   }
   assert.equal(autoUpdate, "true")
   assert.equal(projectConfig, "1")

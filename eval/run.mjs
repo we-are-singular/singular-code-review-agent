@@ -33,7 +33,7 @@ import { stageOpenCodeAuth } from "./lib/opencode-auth.mjs"
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 // Match the production Dockerfile unless a capture explicitly selects another runtime.
-const DEFAULT_BASE_IMAGE = "wearesingular/aml-agent-sandbox:0.6.3-opencode"
+const DEFAULT_BASE_IMAGE = "wearesingular/aml-agent-sandbox:0.7.0-opencode"
 const REVIEW_PROVIDER = "opencode"
 const EXTRACTED_ARTIFACTS = [
   "review.md",

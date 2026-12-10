@@ -17,18 +17,14 @@ export function createReviewProvider(options: CreateReviewProviderOptions): Agen
     // cannot access a parent session's invocation-scoped finding Tools.
     config: {
       // These sessions are disposable; generating titles adds unrecorded model usage.
-      agent: { title: { disable: true } },
-      permission: {
-        external_directory: {
-          "*": "deny",
-          // The image installs these pinned skills outside the reviewed checkout.
-          "/home/aml/.agents/skills/backend-architecture/*": "allow",
-          "/home/aml/.agents/skills/frontend-architecture/*": "allow"
-        }
-      },
-      // A rejected lookup should let the Agent narrow its search and finish the review.
-      experimental: { continue_loop_on_deny: true },
-      tools: { task: false }
+      agents: { title: { disabled: true } },
+      permissions: [
+        { action: "external_directory", resource: "*", effect: "deny" },
+        // The image installs these pinned skills outside the reviewed checkout.
+        { action: "external_directory", resource: "/home/aml/.agents/skills/backend-architecture/*", effect: "allow" },
+        { action: "external_directory", resource: "/home/aml/.agents/skills/frontend-architecture/*", effect: "allow" },
+        { action: "task", resource: "*", effect: "deny" }
+      ]
     },
     directory: options.workspace,
     env: {

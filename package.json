@@ -25,7 +25,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@aml-jsx/sdk": "0.9.2",
+    "@aml-jsx/sdk": "0.10.0",
     "@octokit/rest": "^22.0.0",
     "zod": "4.6.7"
   },
@@ -38,6 +38,9 @@
     "oxfmt": "^0.78.0",
     "oxlint": "^1.75.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "ws": "^8.22.3"
   },
   "engines": {
     "node": ">=26"
