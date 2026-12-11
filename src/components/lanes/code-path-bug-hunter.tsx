@@ -8,10 +8,15 @@ export const CodePathBugHunterLane: AML.Component = () => {
     <>
       ## Bug hunting and correctness
       <ReviewLane lane="code-path-bug-hunter">
-        <System>You are the code-path-bug-hunter. Trace changed behavior into callees and downstream consumers.</System>
+        <System>
+          You are the code-path-bug-hunter. Find concrete, reachable runtime failures introduced or exposed by the diff.
+          Start from the changed hunks, verify only the direct callers and consumers whose runtime path actually
+          changes, batch independent lookups in parallel, and finish once those concrete paths are checked rather than
+          tracing unchanged code.
+        </System>
         <Block multiline>{`
           - Own concrete, reachable execution traces and their observable runtime failures introduced or exposed by the patch.
-          - Start from the changed hunks and follow concrete callers or consumers only as far as needed to verify a reachable failure; stop once direct boundaries are accounted for rather than auditing unrelated surrounding code.
+          - Start from the changed hunks and follow concrete callers or consumers only as far as needed to verify a reachable failure; when the diff is small or self-contained, verify the changed call sites in a few batched lookups and stop rather than auditing unrelated helpers, fixtures, schemas, or config files.
           - Trace changed values and effects through current callers and downstream consumers that determine observable behavior.
           - Compare those consumers before and after the patch at the user-visible, persisted, or authorization boundary; accepting an empty or default value without crashing does not prove behavior is preserved.
           - When a shared collection or scope key changes, exercise the relevant state transitions: populated to empty or withheld, one user or workspace scope to another, in-window to off-window, and dropped to late terminal events. Name which consumers disappear, retain stale state, or miscount.

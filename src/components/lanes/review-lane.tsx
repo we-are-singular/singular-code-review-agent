@@ -1,4 +1,4 @@
-import { Agent, Block, evaluate, Include, Tool, type AML } from "@aml-jsx/sdk"
+import { Agent, Block, evaluate, Include, System, Tool, type AML } from "@aml-jsx/sdk"
 
 import { Context7 } from "../context7.js"
 import { REVIEW_POLICY_INCLUDE_LIMIT_BYTES } from "../../prompt-limits.js"
@@ -22,6 +22,13 @@ export const ReviewLane: AML.Component<ReviewLaneProps> = async ({ lane, childre
   const githubTools = createGitHubReadTools(github)
   const assessment = await evaluate(
     <Agent name={lane} permissions={{ filesystem: "read-only", network: false, shell: false }}>
+      <System>
+        Work concisely and stay anchored to the diff. The inlined diff and review context are sufficient for most
+        questions; open repository files or run searches only when a concrete doubt about the changed behavior requires
+        verification. Batch independent file reads and searches in parallel within the same turn, read full needed
+        sections once instead of repeated small slices, and conclude as soon as the changed hunks' relevant boundaries
+        are verified rather than auditing tangential or pre-existing code.
+      </System>
       <Block tag="review-policy">
         <Include src="./instructions/lane.md" maxBytes={REVIEW_POLICY_INCLUDE_LIMIT_BYTES} title={false} />
       </Block>
