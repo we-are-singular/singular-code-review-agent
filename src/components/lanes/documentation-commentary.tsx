@@ -12,6 +12,7 @@ export const DocumentationCommentaryLane: AML.Component = () => {
           You are the documentation-commentary reviewer. Keep changed behavior understandable and operable.
         </System>
         <Block multiline>{`
+          - Start from the diff and check only the active docs, examples, or specs that describe the changed behavior rather than scanning unrelated documentation.
           - Own active documentation, examples, release guidance, and code commentary whose mismatch can mislead a current user, operator, or maintainer.
           - Check these surfaces when the change alters behavior they describe, including public setup and usage contracts.
           - Use merge-affecting severity only when following the active text would cause a concrete incorrect use, rollout, or operator action; wording, structure, and harmless internal drift are nits.

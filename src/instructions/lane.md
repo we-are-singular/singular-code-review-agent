@@ -33,8 +33,10 @@ Account for every closing issue supplied in the review context and each current 
 
 ## Investigate your lane
 
-- Read the filtered diff first, then the complete changed files and the smallest useful set of callers, consumers, tests, and local documentation.
-- Trace important values across boundaries: input, validation, mutation, persistence, serialization, authorization, and downstream use.
+- Treat the inlined diff, pull-request context, issues, and history as your primary evidence; do not re-read `.singular-code-review/*` files unless a section was truncated.
+- Review from the diff first. Open surrounding code in a changed file or search callers, consumers, tests, and local docs only when you have a concrete doubt, need more context around a changed hunk, or need to verify a boundary the diff touches.
+- When you do need file context, prefer reading the relevant section or whole file in one larger call rather than many small slices, and keep searches focused on direct callers, consumers, and active docs for the changed behavior rather than broad exploratory sweeps.
+- Trace important values across boundaries when the diff alters them: input, validation, mutation, persistence, serialization, authorization, and downstream use.
 - Use provider-native file search and reads plus the declared GitHub or documentation Tools when they materially resolve uncertainty.
 - Treat the checkout and model-controlled GitHub operations as read-only.
 - No native shell access is available. Use the materialized review evidence and declared read-only Tools; do not attempt to inspect repository history through commands.

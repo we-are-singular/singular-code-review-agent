@@ -33,14 +33,22 @@ async function captureLaunch(t, expression, options = {}) {
   return readFileSync(capture, "utf8")
 }
 
-test("production OpenCode launch disables titles without disabling compaction", async t => {
+test("production OpenCode launch disables titles and interactive headless overhead without disabling compaction", async t => {
   const config = JSON.parse(await captureLaunch(t, '"$OPENCODE_CONFIG_CONTENT"'))
   assert.equal(config.agents.title.disabled, true)
   assert.notEqual(config.agents.compaction?.disabled, true)
-  assert.deepEqual(
-    config.permissions.findLast(rule => rule.action === "task" && rule.resource === "*"),
-    { action: "task", resource: "*", effect: "deny" }
-  )
+  assert.equal(config.automations, false)
+  assert.equal(config.formatter, false)
+  assert.equal(config.lsp, false)
+  assert.equal(config.snapshots, false)
+  assert.equal(config.warming, false)
+  assert.equal(config.websearch, false)
+  for (const action of ["browser", "question", "subagent", "task"]) {
+    assert.deepEqual(
+      config.permissions.findLast(rule => rule.action === action && rule.resource === "*"),
+      { action, resource: "*", effect: "deny" }
+    )
+  }
 })
 
 const catalogEnvironment = '"$OPENCODE_MODELS_PATH|$OPENCODE_DISABLE_MODELS_FETCH"'

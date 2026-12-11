@@ -37,8 +37,9 @@ export const ReviewLane: AML.Component<ReviewLaneProps> = async ({ lane, childre
       <Tool use={tools.addReviewReply} />
       <Block tag="review-context">
         <Block>## Review context</Block>
-        The active review is already materialized in these workspace-relative files; use the GitHub Tools for referenced
-        entities or genuinely necessary structured reinspection, not as a routine first step:
+        The active review context is included below (and backed by these workspace-relative files if any section is
+        truncated); read those files or call GitHub Tools only for truncated sections, referenced entities, or genuinely
+        necessary structured reinspection, not as a routine first step:
         <Block multiline>{`
           - ${REVIEW_CONTEXT_PATHS.pullRequest}: PR description, refs, changed files, and commits
           - ${REVIEW_CONTEXT_PATHS.diff}: filtered unified diff

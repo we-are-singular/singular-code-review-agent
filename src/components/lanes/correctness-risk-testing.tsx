@@ -13,6 +13,7 @@ export const CorrectnessRiskTestingLane: AML.Component = () => {
         </System>
         <Block multiline>{`
           - Own consequential boundary risk: security, authorization, data integrity, compatibility, concurrency, performance, rollout, and behavioral proof.
+          - Focus repository lookups on the specific security, data, compatibility, rollout, or test boundaries touched by the diff rather than auditing pre-existing adjacent subsystems.
           - Trace changed behavior to those boundaries and inspect other risks only when the diff makes them relevant.
           - Use current callers, public entry points, and deployment paths to distinguish supported behavior from hypothetical scenarios.
           - When schema, persisted data, or deployed runtime assumptions change, inspect the actual rollout order and old/new version overlap instead of assuming an atomic deploy.

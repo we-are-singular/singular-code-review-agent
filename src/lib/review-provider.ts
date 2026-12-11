@@ -18,11 +18,21 @@ export function createReviewProvider(options: CreateReviewProviderOptions): Agen
     config: {
       // These sessions are disposable; generating titles adds unrecorded model usage.
       agents: { title: { disabled: true } },
+      // Disable interactive CLI services that add startup/IO overhead in headless read-only reviews.
+      automations: false,
+      formatter: false,
+      lsp: false,
+      snapshots: false,
+      warming: false,
+      websearch: false,
       permissions: [
         { action: "external_directory", resource: "*", effect: "deny" },
         // The image installs these pinned skills outside the reviewed checkout.
         { action: "external_directory", resource: "/home/aml/.agents/skills/backend-architecture/*", effect: "allow" },
         { action: "external_directory", resource: "/home/aml/.agents/skills/frontend-architecture/*", effect: "allow" },
+        { action: "browser", resource: "*", effect: "deny" },
+        { action: "question", resource: "*", effect: "deny" },
+        { action: "subagent", resource: "*", effect: "deny" },
         { action: "task", resource: "*", effect: "deny" }
       ]
     },
@@ -35,7 +45,10 @@ export function createReviewProvider(options: CreateReviewProviderOptions): Agen
         ? { OPENCODE_MODELS_PATH: options.modelsPath, OPENCODE_DISABLE_MODELS_FETCH: "true" }
         : {}),
       OPENCODE_DISABLE_AUTOUPDATE: "true",
+      OPENCODE_DISABLE_CLAUDE_CODE: "1",
       OPENCODE_DISABLE_CLAUDE_CODE_PROMPT: "1",
+      OPENCODE_DISABLE_CLAUDE_CODE_SKILLS: "1",
+      OPENCODE_DISABLE_FILEWATCHER: "1",
       // Reviewed repositories are untrusted input. Do not let their OpenCode
       // configuration start plugins or MCP processes with review credentials.
       OPENCODE_DISABLE_PROJECT_CONFIG: "1",

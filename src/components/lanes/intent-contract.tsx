@@ -16,6 +16,7 @@ export const IntentContractLane: AML.Component = () => {
           assessment.
         </System>
         <Block multiline>{`
+          - Start from the inlined PR context, issues, history, and diff; open repository files only when an active spec or changed code is needed to settle a concrete contract question.
           - Recover the intended behavior and scope from the strongest available human and repository evidence.
           - Own mismatches between the patch and an active product, API, pull-request, or repository contract; leave ordinary runtime-path defects to the bug lane.
           - For every closing issue, compare the patch and PR claim with the current issue body and each acceptance criterion. Criteria presented as met but unmet, or the wrong ticket entirely, is substantial drift: use \`add_review_note\` to ask the author to amend the issue contract or remove the closing claim. Wording differences and scope the implementation reasonably expanded or contracted are normal flex, not drift; leave those silent even when the code differs from the ticket text.
