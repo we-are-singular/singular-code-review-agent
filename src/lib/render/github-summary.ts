@@ -50,20 +50,19 @@ export function renderGitHubStepSummary(result: ReviewRunResult): string {
 | Gate decision | ${result.gate.decision} |
 | Duration | ${formatDuration(result.durationMs)} |
 | Agent turns | ${formatNumber(result.usage.agentCalls)} |
-| Usage source | ${result.usageSource || "aml-acp"} |
 | Input tokens | ${formatNumber(result.usage.inputTokens)} |
 | Output tokens | ${formatNumber(result.usage.outputTokens)} |
 | Reasoning tokens | ${formatNumber(result.usage.reasoningTokens)} |
 | Cache read tokens | ${formatNumber(result.usage.cacheReadTokens)} |
 | Cache write tokens | ${formatNumber(result.usage.cacheWriteTokens)} |
 | Total tokens | ${formatNumber(result.usage.totalTokens)} |
-| Estimated cost | ${formatCost(result.usageSource === "opencode-db" ? result.usage.estimatedCostUsd : null)} |
+| Estimated cost | ${formatCost(result.usage.estimatedCostUsd)} |
 | Inline comments | ${comments.inlineComments} |
 | Replies | ${comments.replies} |
 | Dropped comments | ${comments.dropped} |
 | Publication | ${result.publicationStatus} (${publicationOperations} submitted operations) |
 
-${result.usageNote || "OpenCode may omit intermediate model calls from ACP-reported tokens; this is not a reconciled Go bill."} Estimates use fixed [model prices](https://github.com/we-are-singular/singular-code-review-agent/blob/main/src/model-prices.json).
+Token counts come from OpenCode's ACP turn totals, which sum every model step of each Agent turn. Compaction and failed requests without recorded usage are not counted. Costs are estimates from fixed [model prices](https://github.com/we-are-singular/singular-code-review-agent/blob/main/src/model-prices.json), not a provider bill; models missing from that table use twice the DeepSeek V4.1 Flash rates.
 
 ## AML Evaluations
 

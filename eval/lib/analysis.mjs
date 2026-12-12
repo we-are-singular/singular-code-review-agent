@@ -129,7 +129,6 @@ function readReviewStats(file) {
   const stats = readJson(file, null);
   const totals = stats && typeof stats === "object" ? stats.totals || {} : {};
   return {
-    usageSource: stats?.usageSource,
     durationMs:
       totals.durationMs !== null && totals.durationMs !== undefined && Number.isFinite(Number(totals.durationMs))
         ? Number(totals.durationMs)
@@ -142,9 +141,6 @@ function readReviewStats(file) {
       reasoningTokens: toNumber(totals.reasoningTokens),
       cacheReadTokens: toNumber(totals.cacheReadTokens),
       cacheWriteTokens: toNumber(totals.cacheWriteTokens),
-      // Review costs come only from recovered database tokens, including for old captures.
-      costUsd: null,
-      estimatedCostUsd: stats?.usageSource === "opencode-db" && typeof totals.estimatedCostUsd === "number" ? totals.estimatedCostUsd : null,
     },
   };
 }
@@ -159,7 +155,7 @@ function combineUsage(...items) {
       reasoningTokens: total.reasoningTokens + item.reasoningTokens,
       cacheReadTokens: total.cacheReadTokens + item.cacheReadTokens,
       cacheWriteTokens: total.cacheWriteTokens + item.cacheWriteTokens,
-      costUsd: total.costUsd + item.costUsd,
+      costUsd: total.costUsd + (item.costUsd ?? 0),
     }),
     readOpenCodeUsage(""),
   );
@@ -383,18 +379,7 @@ function summarizeResult({ job, judgment, hasJudgments, runDir, maxDurationMs })
   const retainedJudgeAttempts = judgeAttempts(judgment);
   const judgeUsageByAttempt = retainedJudgeAttempts.map(attempt => readOpenCodeUsage(attempt.files?.raw));
   const judgeUsage = combineUsage(...judgeUsageByAttempt);
-  // Keep the per-model DB estimate, or n/a for ACP-only captures. Repricing
-  // fallback tokens would reintroduce the incomplete costs we deliberately exclude.
-  const captureCost = reviewStats ? {
-    costUsd: captureUsage.estimatedCostUsd,
-    label: formatCost(captureUsage.estimatedCostUsd),
-    rawReportedCostUsd: 0,
-    source: captureUsage.estimatedCostUsd === null ? "unavailable" : "price-table",
-  } : priceUsage({
-    model: job.model,
-    usage: captureUsage,
-    reportedCostUsd: captureUsage.costUsd,
-  });
+  const captureCost = priceUsage({ model: job.model, usage: captureUsage });
   const judgeCost = priceJudgeAttempts(retainedJudgeAttempts, judgeUsageByAttempt);
   const usage = combineUsage(captureUsage, judgeUsage);
   usage.costUsd = sumKnownCosts([captureCost.costUsd, judgeCost.costUsd]);

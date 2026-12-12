@@ -50,8 +50,7 @@ test("review telemetry derives usage and summaries from completed AML evaluation
     thoughtTokens: 8,
     cachedReadTokens: 80,
     cachedWriteTokens: 5,
-    totalTokens: 208,
-    costUsd: 0.01
+    totalTokens: 208
   }
   telemetry.trace(
     event(runId, "acp.session.prompt.completed", {
@@ -81,8 +80,7 @@ test("review telemetry derives usage and summaries from completed AML evaluation
     cacheReadTokens: 80,
     cacheWriteTokens: 5,
     totalTokens: 208,
-    costUsd: 0.01,
-    estimatedCostUsd: null
+    estimatedCostUsd: 0.00012816
   })
   assert.equal(telemetry.summaries().length, 1)
   assert.equal(telemetry.summaries()[0].applicationSpans["review.audit"].totalDurationMs, 7)
@@ -109,14 +107,13 @@ test("providers without ACP prompt events retain turn-level usage", () => {
     spanEnd("fallback", {
       kind: "agent",
       name: "agent.turn",
-      attributes: { usage: JSON.stringify({ inputTokens: 10, outputTokens: 5, totalTokens: 15, costUsd: 0.1 }) }
+      attributes: { usage: JSON.stringify({ inputTokens: 10, outputTokens: 5, totalTokens: 15 }) }
     })
   )
   telemetry.trace(spanEnd("fallback", { kind: "evaluation", name: "evaluation" }))
 
   assert.equal(telemetry.usage().agentCalls, 1)
   assert.equal(telemetry.usage().totalTokens, 15)
-  assert.equal(telemetry.usage().costUsd, 0.1)
 })
 
 test("review telemetry renders only review components and completed turn text", () => {

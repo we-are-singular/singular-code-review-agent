@@ -1,10 +1,8 @@
 import { opencodeAgent, type AgentProvider } from "@aml-jsx/sdk"
-import { fileURLToPath } from "node:url"
 
 export type CreateReviewProviderOptions = {
   model: string
   workspace: string
-  usageDirectory?: string
   /** Review-owned OpenCode model catalog shared by every Agent. */
   modelsPath?: string
 }
@@ -12,7 +10,6 @@ export type CreateReviewProviderOptions = {
 /** Creates an AML provider using the ACP executables supplied by the runtime image. */
 export function createReviewProvider(options: CreateReviewProviderOptions): AgentProvider {
   return opencodeAgent({
-    ...(options.usageDirectory ? { command: fileURLToPath(new URL("./opencode-usage.sh", import.meta.url)) } : {}),
     // The authored AML Parallel tree owns review fan-out. Native delegation
     // cannot access a parent session's invocation-scoped finding Tools.
     config: {
@@ -38,7 +35,6 @@ export function createReviewProvider(options: CreateReviewProviderOptions): Agen
     },
     directory: options.workspace,
     env: {
-      ...(options.usageDirectory ? { REVIEW_OPENCODE_USAGE_DIRECTORY: options.usageDirectory } : {}),
       // Every Agent reads the review's pinned catalog. OpenCode would still
       // download a refresh per Agent, then ignore it in favour of this file.
       ...(options.modelsPath

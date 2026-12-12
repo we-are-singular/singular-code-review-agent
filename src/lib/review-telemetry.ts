@@ -9,9 +9,7 @@ export type ReviewUsage = {
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
   totalTokens: number | null
-  /** ACP-reported cost is diagnostic only in amlUsage; the main review result leaves this null. */
-  costUsd: number | null
-  /** Fixed model rates applied to available tokens; not a reconciled provider bill. */
+  /** Fixed model rates applied to complete token counters; not a reconciled provider bill. */
   estimatedCostUsd: number | null
 }
 
@@ -165,7 +163,6 @@ export class ReviewTelemetryCollector {
   readonly #collector = createTraceSummaryCollector()
   readonly #completed: TraceSummary[] = []
   readonly #providerCompletions: ReviewProviderCompletion[] = []
-  readonly #sessionIds = new Set<string>()
   readonly #promptedTurns = new Set<string>()
   #additionalPrompts = 0
   readonly #progress?: ReviewProgressRenderer
@@ -192,13 +189,6 @@ export class ReviewTelemetryCollector {
   #record(event: AmlTraceEvent): void {
     this.#collector.trace(event)
     this.#progress?.record(event)
-    if (
-      event.type === "event" &&
-      event.name === "acp.session.created" &&
-      typeof event.attributes.sessionId === "string"
-    ) {
-      this.#sessionIds.add(event.attributes.sessionId)
-    }
     if (event.type === "event" && event.name === "acp.session.prompt.completed") {
       // Structured-output repair adds prompt samples without adding authored turns.
       if (this.#promptedTurns.has(event.spanId)) this.#additionalPrompts += 1
@@ -244,11 +234,6 @@ export class ReviewTelemetryCollector {
     return Object.freeze([...this.#providerCompletions])
   }
 
-  /** Includes sessions that failed before emitting a prompt completion. */
-  sessionIds(): readonly string[] {
-    return [...this.#sessionIds]
-  }
-
   /** ACP usage is optional, so absence remains null instead of becoming zero. */
   usage(model = ""): ReviewUsage {
     let agentCalls = 0
@@ -258,8 +243,6 @@ export class ReviewTelemetryCollector {
     let cacheReadTokens: number | null = null
     let cacheWriteTokens: number | null = null
     let totalTokens: number | null = null
-    let costUsd: number | null = null
-    let reportedCosts = 0
     let pricedSamples = 0
 
     for (const summary of this.#completed) {
@@ -273,9 +256,6 @@ export class ReviewTelemetryCollector {
           cacheReadTokens = this.#sum(cacheReadTokens, usage.cachedReadTokens)
           cacheWriteTokens = this.#sum(cacheWriteTokens, usage.cachedWriteTokens)
           totalTokens = this.#sum(totalTokens, usage.totalTokens)
-          costUsd = this.#sum(costUsd, usage.costUsd)
-          if (typeof usage.costUsd === "number" && Number.isFinite(usage.costUsd) && usage.costUsd >= 0)
-            reportedCosts += 1
           if (
             [usage.inputTokens, usage.outputTokens].every(
               value => typeof value === "number" && Number.isFinite(value) && value >= 0
@@ -291,19 +271,13 @@ export class ReviewTelemetryCollector {
       }
     }
 
-    // Require every completed prompt, retaining one fallback sample for turns without ACP events.
+    // Price only when every completed prompt reported usable counters, retaining
+    // one expected sample for turns without ACP events.
     const expectedSamples = agentCalls + this.#additionalPrompts
-    if (reportedCosts !== expectedSamples) costUsd = null
-    let estimatedCostUsd: number | null = null
-    if (expectedSamples > 0 && pricedSamples === expectedSamples) {
-      estimatedCostUsd = estimateCostUsd(model, {
-        inputTokens,
-        outputTokens,
-        reasoningTokens,
-        cacheReadTokens,
-        cacheWriteTokens
-      })
-    }
+    const estimatedCostUsd =
+      expectedSamples > 0 && pricedSamples === expectedSamples
+        ? estimateCostUsd(model, { inputTokens, outputTokens, reasoningTokens, cacheReadTokens, cacheWriteTokens })
+        : null
 
     return {
       agentCalls,
@@ -313,7 +287,6 @@ export class ReviewTelemetryCollector {
       cacheReadTokens,
       cacheWriteTokens,
       totalTokens,
-      costUsd,
       estimatedCostUsd
     }
   }

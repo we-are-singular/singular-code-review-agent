@@ -415,17 +415,9 @@ test("the declarative tree carries Tool findings through audit, finalization, sy
       "code-path-bug-hunter": "The stale-state branch remains reachable and was queued for audit."
     }
   })
-  let usageDirectory
-  const result = await runReview(reviewOptions(t, github.client), options => {
-    usageDirectory = options.usageDirectory
-    assert.equal(fs.existsSync(usageDirectory), true)
-    return provider
-  })
+  const result = await runReview(reviewOptions(t, github.client), () => provider)
 
-  assert.equal(fs.existsSync(usageDirectory), false)
-  assert.equal(result.usageSource, "aml-acp")
-  assert.deepEqual(result.usage, { ...result.amlUsage, costUsd: null, estimatedCostUsd: null })
-
+  assert.equal(result.usage.estimatedCostUsd, null)
   assert.equal(result.status, "reviewed")
   assert.deepEqual(
     result.lanes.map(lane => lane.lane),
@@ -1324,17 +1316,11 @@ test("an audit failure is terminal and never falls back to unaudited lane findin
   const github = fakeGitHub()
   const provider = reviewProvider({ auditFailure: true })
 
-  let usageDirectory
   await assert.rejects(
-    runReview(reviewOptions(t, github.client), options => {
-      usageDirectory = options.usageDirectory
-      return provider
-    }),
+    runReview(reviewOptions(t, github.client), () => provider),
     error => {
       assert.match(error.message, /audit unavailable/u)
-      assert.equal(error.accounting.usageSource, "aml-acp")
-      assert.deepEqual(error.accounting.usage, { ...error.accounting.amlUsage, costUsd: null, estimatedCostUsd: null })
-      assert.equal(fs.existsSync(usageDirectory), false)
+      assert.equal(error.accounting.usage.estimatedCostUsd, null)
       return true
     }
   )

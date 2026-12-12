@@ -1,4 +1,4 @@
-import { estimateCostUsd } from "../../src/lib/review-pricing.ts";
+import { estimateCostUsd, resolveModelRates } from "../../src/lib/review-pricing.ts";
 
 function toNumber(value) {
   const number = Number(value);
@@ -27,21 +27,11 @@ export function priceUsage({ model, usage, reportedCostUsd = null }) {
     cacheReadTokens: toNumber(usage?.cacheReadTokens),
     cacheWriteTokens: toNumber(usage?.cacheWriteTokens),
   });
-  if (costUsd === null) {
-    // Subscription-backed ACPs and newly added provider models do not share a
-    // reliable token price. An unavailable cost is safer than a fake fallback.
-    return {
-      costUsd: null,
-      label: "n/a",
-      rawReportedCostUsd: 0,
-      source: "unavailable",
-    };
-  }
 
   return {
     costUsd,
     label: formatCost(costUsd),
     rawReportedCostUsd: 0,
-    source: "price-table",
+    source: resolveModelRates(model).defaulted ? "default-rates" : "price-table",
   };
 }

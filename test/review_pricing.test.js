@@ -72,9 +72,7 @@ function result(usage) {
     model,
     attempts: [],
     durationMs: 2,
-    usage: { ...usage, costUsd: null, estimatedCostUsd: null },
-    amlUsage: usage,
-    usageSource: "aml-acp",
+    usage,
     traceSummaries: [],
     providerCompletions: [],
     publication: [],
@@ -83,71 +81,33 @@ function result(usage) {
   }
 }
 
-test("real ACP usage retains a diagnostic estimate without displaying it as review cost", () => {
+test("ACP turn totals become the displayed review estimate", () => {
   const usage = collect([tokens, tokens])
   assert.equal(usage.agentCalls, 2)
   assert.equal(usage.totalTokens, 4800)
   assert.equal(usage.cacheReadTokens, 4000)
-  assert.equal(usage.costUsd, null)
   assert.ok(Math.abs(usage.estimatedCostUsd - 0.00084) < 1e-12)
   const summary = renderGitHubStepSummary(result(usage))
-  assert.match(summary, /\| Estimated cost \| n\/a \|/u)
-  assert.match(summary, /may omit intermediate model calls/u)
-  assert.doesNotMatch(summary, /Provider-reported cost/u)
+  assert.match(summary, /\| Estimated cost \| \$0\.0008 \|/u)
+  assert.match(summary, /sum every model step of each Agent turn/u)
 })
 
-test("ACP costs remain diagnostic while non-ACP eval pricing still accepts reported costs", () => {
-  for (const costUsd of [0, 0.1234]) {
-    const usage = collect([{ ...tokens, costUsd }])
-    assert.equal(usage.costUsd, costUsd)
-    const summary = renderGitHubStepSummary({ ...result(usage), usage })
-    assert.match(summary, /\| Estimated cost \| n\/a \|/u)
-    assert.doesNotMatch(summary, /Provider-reported cost/u)
-    assert.equal(priceUsage({ model, usage, reportedCostUsd: costUsd }).source, "provider")
-  }
-})
-
-test("a partial reported subtotal is not the full review cost", () => {
-  const usage = collect([{ ...tokens, costUsd: 0.1 }, tokens])
-  assert.equal(usage.costUsd, null)
-  assert.ok(usage.estimatedCostUsd > 0)
-})
-
-test("repair prompts contribute usage and costs once without adding authored turns", () => {
-  const usage = collect([
-    [
-      { ...tokens, costUsd: 0.1 },
-      { ...tokens, costUsd: 0.2 }
-    ]
-  ])
+test("repair prompts contribute usage once without adding authored turns", () => {
+  const usage = collect([[tokens, tokens]])
   assert.equal(usage.agentCalls, 1)
   assert.equal(usage.totalTokens, 4800)
   assert.equal(usage.cacheReadTokens, 4000)
-  assert.ok(Math.abs(usage.costUsd - 0.3) < 1e-12)
   assert.ok(Math.abs(usage.estimatedCostUsd - 0.00084) < 1e-12)
 })
 
 test("completed prompt usage survives a later repair failure", () => {
-  const usage = collect([[{ ...tokens, costUsd: 0.1 }]], model, "error")
+  const usage = collect([[tokens]], model, "error")
   assert.equal(usage.agentCalls, 1)
   assert.equal(usage.totalTokens, 2400)
-  assert.equal(usage.costUsd, 0.1)
   assert.ok(Math.abs(usage.estimatedCostUsd - 0.00042) < 1e-12)
 })
 
-test("repair samples cannot hide missing usage in another prompt or turn", () => {
-  const reported = { ...tokens, costUsd: 0.1 }
-  for (const samples of [[[reported, null]], [[null, reported]], [[reported, reported], null]]) {
-    const usage = collect(samples)
-    assert.ok(usage.totalTokens > 0)
-    assert.equal(usage.costUsd, null)
-    assert.equal(usage.estimatedCostUsd, null)
-  }
-})
-
-test("unknown models, missing turns and invalid counters do not become free estimates", () => {
-  assert.equal(collect([tokens], "unknown/model").estimatedCostUsd, null)
-  assert.equal(collect([tokens], "toString").estimatedCostUsd, null)
+test("missing turns and invalid counters leave the estimate unavailable", () => {
   assert.equal(collect([]).estimatedCostUsd, null)
   assert.equal(collect([tokens, null]).estimatedCostUsd, null)
   for (const sample of [
@@ -157,6 +117,17 @@ test("unknown models, missing turns and invalid counters do not become free esti
   ]) {
     assert.equal(collect([sample]).estimatedCostUsd, null)
   }
+  for (const samples of [[[tokens, null]], [[null, tokens]], [[tokens, tokens], null]]) {
+    assert.equal(collect(samples).estimatedCostUsd, null)
+  }
+})
+
+test("unknown models fall back to twice the DeepSeek V4.1 Flash rates", () => {
+  const fallback = "unknown/model"
+  const usage = collect([tokens], fallback)
+  assert.ok(Math.abs(usage.estimatedCostUsd - 0.000624) < 1e-12)
+  assert.equal(collect([tokens], "toString").estimatedCostUsd, usage.estimatedCostUsd)
+  assert.equal(priceUsage({ model: fallback, usage }).source, "default-rates")
 })
 
 test("DeepSeek Flash and its versioned name use the same fixed maximum rates", () => {
@@ -165,6 +136,7 @@ test("DeepSeek Flash and its versioned name use the same fixed maximum rates", (
   assert.equal(alias.estimatedCostUsd, versioned.estimatedCostUsd)
   assert.ok(Math.abs(alias.estimatedCostUsd - 0.000312) < 1e-12)
   assert.equal(priceUsage({ model: "opencode-go/deepseek-flash", usage: alias }).costUsd, alias.estimatedCostUsd)
+  assert.equal(priceUsage({ model: "opencode-go/deepseek-flash", usage: alias }).source, "price-table")
 })
 
 test("tuple arithmetic includes cache writes and separate reasoning exactly once", t => {
@@ -197,15 +169,23 @@ test("two-value free-model tuples default both cache rates to zero", () => {
   assert.equal(priceUsage({ model: freeModel, usage }).costUsd, 0)
 })
 
-test("eval exports preserve AML evidence but never price fallback review tokens", t => {
+test("provider-reported cost stays authoritative for non-review pricing", () => {
+  for (const costUsd of [0, 0.1234]) {
+    const priced = priceUsage({ model, usage: collect([tokens]), reportedCostUsd: costUsd })
+    assert.equal(priced.source, "provider")
+    assert.equal(priced.costUsd, costUsd)
+  }
+})
+
+test("eval exports carry review usage and the report prices it from the same table", t => {
   const directory = mkdtempSync(join(tmpdir(), "review-cost-"))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const usage = collect([tokens])
   const exported = writeReviewArtifacts(result(usage), directory, "2026-09-11T12:00:00Z")
   const stats = JSON.parse(readFileSync(exported.paths.stats, "utf8"))
-  assert.equal(stats.totals.costUsd, null)
-  assert.equal(stats.totals.estimatedCostUsd, null)
-  assert.equal(stats.amlUsage.estimatedCostUsd, usage.estimatedCostUsd)
+  assert.equal(stats.totals.estimatedCostUsd, usage.estimatedCostUsd)
+  assert.equal(Object.hasOwn(stats, "amlUsage"), false)
+  assert.equal(Object.hasOwn(stats, "usageSource"), false)
   const summary = buildEvalSummary({
     runDir: directory,
     run: {
@@ -214,30 +194,7 @@ test("eval exports preserve AML evidence but never price fallback review tokens"
     },
     judgments: []
   })
-  assert.equal(summary.results[0].captureUsage.costUsd, null)
-  assert.equal(summary.results[0].costUsd, null)
-  assert.equal(summary.results[0].costSource, "unavailable")
-})
-
-test("older ACP captures cannot reintroduce reported or estimated costs in eval reports", t => {
-  const directory = mkdtempSync(join(tmpdir(), "review-legacy-cost-"))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  for (const usageSource of [undefined, "aml-acp"]) {
-    for (const costUsd of [0, 123]) {
-      const usage = collect([{ ...tokens, costUsd }])
-      const exported = writeReviewArtifacts({ ...result(usage), usage, usageSource }, directory, "2026-09-11T12:00:00Z")
-      const summary = buildEvalSummary({
-        runDir: directory,
-        run: {
-          status: "completed",
-          jobs: [{ model, status: "completed", input: { slug: "fixture", ref: "owner/repo#1" }, files: exported.paths }]
-        },
-        judgments: []
-      })
-      assert.equal(summary.results[0].captureUsage.costUsd, null)
-      assert.equal(summary.results[0].captureUsage.estimatedCostUsd, null)
-      assert.equal(summary.results[0].costUsd, null)
-      assert.equal(summary.results[0].costSource, "unavailable")
-    }
-  }
+  assert.equal(summary.results[0].captureUsage.totalTokens, usage.totalTokens)
+  assert.equal(summary.results[0].costUsd, usage.estimatedCostUsd)
+  assert.equal(summary.results[0].costSource, "price-table")
 })

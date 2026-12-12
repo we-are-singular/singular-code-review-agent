@@ -108,9 +108,7 @@ test("eval analysis reads AML turns and token totals from the canonical stats ex
     outputTokens: 80,
     reasoningTokens: 40,
     cacheReadTokens: 0,
-    cacheWriteTokens: 0,
-    costUsd: null,
-    estimatedCostUsd: null
+    cacheWriteTokens: 0
   })
   assert.equal(summary.results[0].durationMs, 420_000)
   assert.equal(summary.results[0].reviewerDurationMs, 420_000)
@@ -123,8 +121,11 @@ test("eval analysis reads AML turns and token totals from the canonical stats ex
   assert.equal(summary.results[0].runner, "aml")
   assert.equal(summary.results[0].provider, "opencode")
   assert.equal(summary.results[0].heuristics.find(item => item.id === "max-duration").passed, false)
-  assert.equal(summary.results[0].costUsd, null)
-  assert.equal(summary.results[0].costLabel, "n/a")
+  // `opencode/deepseek-v4-flash` is absent from the price table, so the report
+  // prices it at twice the DeepSeek V4.1 Flash rates.
+  assert.equal(summary.results[0].costUsd, 0.000456)
+  assert.equal(summary.results[0].costLabel, "$0.0005")
+  assert.equal(summary.results[0].costSource, "default-rates")
 })
 
 test("eval analysis takes the published verdict from the captured review", t => {
