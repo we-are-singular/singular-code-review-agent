@@ -45,7 +45,7 @@ Only anonymous aggregates are published here. Private repository names, PR ident
 | One large deletion-heavy revision | 84.0 → 82.0 | 14m 23s → 11m 55s | $0.646 → $1.407 |
 | All eleven | 84.5 → 85.4 | 9m 04s → 8m 38s | $0.619 → $0.650 |
 
-Reviewer time excludes checkout, judgment, and orchestration gaps. Costs use recovered `opencode-db` usage and the committed fixed price table, exclude judge inference, and are estimates rather than billed charges. The benchmark model's rates are `[0.30, 1.20, 0.006]` USD per million input, output, and cached-input tokens. See [Cost accounting](../docs/cost-telemetry.md). These values replace the August snapshot; its earlier usage-accounting basis is not a direct cost comparator.
+Reviewer time excludes checkout, judgment, and orchestration gaps. Costs use AML's ACP token totals and the committed fixed price table, exclude judge inference, and are estimates rather than billed charges. The benchmark model's rates are `[0.30, 1.20, 0.006]` USD per million input, output, and cached-input tokens. See [Cost accounting](../docs/cost-telemetry.md). These values replace the August snapshot; its earlier usage-accounting basis is not a direct cost comparator.
 
 The candidate's mean time is 2.9% lower on the ten and 4.9% lower across all eleven. Three of its ten reviews exceeded the advisory ten-minute target, versus four for the control, and several individual reviews were slower. The large case was faster but scored slightly lower and cost more. One paired capture per revision does not establish a causal speedup, quality equivalence, or a stable cost improvement. The candidate cohort ran before the control, leaving provider load and execution-order effects uncontrolled; the judge was the same model used for review.
 
