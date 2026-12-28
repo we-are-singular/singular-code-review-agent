@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=wearesingular/aml-agent-sandbox:0.7.0-opencode
+ARG BASE_IMAGE=wearesingular/aml-agent-sandbox:0.8.0-opencode
 FROM ${BASE_IMAGE} AS review-build
 
 USER root
