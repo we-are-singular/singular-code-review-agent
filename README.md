@@ -72,7 +72,6 @@ The `src/review.tsx` section maps directly to the component tree in [src/review.
     </ReviewSynthesis>
   </ReviewRouter>
   <ReviewPublication />
-  <ReviewUsageCollection />
 </Workspace>
 ```
 

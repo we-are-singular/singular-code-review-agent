@@ -4,7 +4,7 @@ import { AmlRuntime, localWorkspace, ParallelError } from "@aml-jsx/sdk"
 
 import { createReviewContextEnvironment, ReviewContextProvider } from "./components/context/review-context.js"
 import { createReviewProvider } from "./lib/review-provider.js"
-import type { PublishedReview, ReviewAttempt, ReviewRequest, ReviewRunResult } from "./types/review.js"
+import type { ReviewRequest, ReviewRunResult } from "./types/review.js"
 import { REVIEW_LANE_NAMES } from "./lib/review-queue.js"
 import { ReviewTelemetryCollector, type ReviewUsage } from "./lib/review-telemetry.js"
 import { Review } from "./review.js"
@@ -69,9 +69,7 @@ export async function runReview(
     model: options.model,
     reviewEmojis: options.reviewEmojis !== false
   })
-  const attempts: ReviewAttempt[] = []
   const startedAt = new Date().toISOString()
-  let selected: { review: PublishedReview; publicationError: string | null } | null = null
   try {
     const provider = createProvider({
       model: options.model,
@@ -99,51 +97,37 @@ export async function runReview(
       </ReviewContextProvider>,
       { signal }
     )
-    attempts.push({
-      number: 1,
+    const selected = environment.outcome.result()
+    const endedAt = new Date().toISOString()
+    return {
+      ...selected.review,
+      generatedAt: endedAt,
+      repository: options.request.repository,
+      prNumber: options.request.prNumber,
       provider: REVIEW_PROVIDER,
       model: options.model,
-      status: "completed",
-      startedAt,
-      endedAt: new Date().toISOString(),
-      error: null
-    })
-    selected = environment.outcome.result()
+      attempts: [
+        {
+          number: 1,
+          provider: REVIEW_PROVIDER,
+          model: options.model,
+          status: "completed",
+          startedAt,
+          endedAt,
+          error: null
+        }
+      ],
+      durationMs: Date.now() - started,
+      usage: telemetry.usage(options.model),
+      traceSummaries: telemetry.summaries(),
+      providerCompletions: telemetry.providerCompletions(),
+      publication: environment.actions.receipts(),
+      publicationStatus: selected.publicationError ? "failed" : "completed",
+      publicationError: selected.publicationError
+    }
   } catch (error) {
-    attempts.push({
-      number: 1,
-      provider: REVIEW_PROVIDER,
-      model: options.model,
-      status: "failed",
-      startedAt,
-      endedAt: new Date().toISOString(),
-      error: errorMessage(error)
-    })
-  }
-
-  const usage = telemetry.usage(options.model)
-
-  if (!selected) {
-    const failures = attempts.map(attempt => `attempt ${attempt.number}: ${attempt.error}`).join("; ")
-    const error = new ReviewUnavailableError(`review unsuccessful: ${failures}`)
-    error.accounting = { usage }
-    throw error
-  }
-
-  return {
-    ...selected.review,
-    generatedAt: new Date().toISOString(),
-    repository: options.request.repository,
-    prNumber: options.request.prNumber,
-    provider: REVIEW_PROVIDER,
-    model: options.model,
-    attempts,
-    durationMs: Date.now() - started,
-    usage,
-    traceSummaries: telemetry.summaries(),
-    providerCompletions: telemetry.providerCompletions(),
-    publication: environment.actions.receipts(),
-    publicationStatus: selected.publicationError ? "failed" : "completed",
-    publicationError: selected.publicationError
+    const unavailable = new ReviewUnavailableError(`review unsuccessful: attempt 1: ${errorMessage(error)}`)
+    unavailable.accounting = { usage: telemetry.usage(options.model) }
+    throw unavailable
   }
 }

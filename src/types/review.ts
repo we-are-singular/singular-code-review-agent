@@ -112,8 +112,6 @@ export type GateDraft = {
   body: string
 }
 
-export type ReviewDraft = ReviewedDraft | GateDraft
-
 export type PublishedReview = (ReviewedDraft & { payload: ReviewPayload }) | GateDraft
 
 /** One provider attempt recorded even when no publishable review is produced. */

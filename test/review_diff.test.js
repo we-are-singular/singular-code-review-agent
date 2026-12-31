@@ -595,10 +595,10 @@ test("filenames with spaces keep exact modified, renamed, and compacted deletion
 test("quoted rename paths decode tabs, quotes, backslashes, and UTF-8 octal bytes", () => {
   const diff = ReviewDiff.from(
     [
-      'diff --git "a/old\\tname.ts" "b/new\\t\\303\\251\\\"\\\\name.ts"',
+      'diff --git "a/old\\tname.ts" "b/new\\t\\303\\251\\"\\\\name.ts"',
       "similarity index 100%",
       'rename from "old\\tname.ts"',
-      'rename to "new\\t\\303\\251\\\"\\\\name.ts"',
+      'rename to "new\\t\\303\\251\\"\\\\name.ts"',
       ""
     ].join("\n")
   )

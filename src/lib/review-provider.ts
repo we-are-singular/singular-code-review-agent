@@ -13,14 +13,10 @@ export function createReviewProvider(options: CreateReviewProviderOptions): Agen
     // The authored AML Parallel tree owns review fan-out. Native delegation
     // cannot access a parent session's invocation-scoped finding Tools.
     config: {
-      // These sessions are disposable; generating titles adds unrecorded model usage.
-      agents: { title: { disabled: true } },
-      // Disable interactive CLI services that add startup/IO overhead in headless read-only reviews.
-      automations: false,
+      // AML disables titles, automations, snapshots, and warming by default;
+      // disable the remaining interactive read-only overhead here.
       formatter: false,
       lsp: false,
-      snapshots: false,
-      warming: false,
       websearch: false,
       permissions: [
         { action: "external_directory", resource: "*", effect: "deny" },

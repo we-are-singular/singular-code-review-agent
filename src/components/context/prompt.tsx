@@ -1,6 +1,6 @@
 import { Block, Include, type AML } from "@aml-jsx/sdk"
 
-import { REVIEW_CONTEXT_INLINE_LIMIT_BYTES } from "../../prompt-limits.js"
+import { REVIEW_CONTEXT_INLINE_LIMIT_BYTES } from "../../config.js"
 import { REVIEW_CONTEXT_PATHS } from "./files.js"
 
 export type ReviewContextPromptProps = {
