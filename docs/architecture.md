@@ -49,7 +49,6 @@ The `src/review.tsx` section maps directly to the component tree in [src/review.
     </ReviewSynthesis>
   </ReviewRouter>
   <ReviewPublication />
-  <ReviewUsageCollection />
 </Workspace>
 ```
 
@@ -96,8 +95,6 @@ The snapshot includes GitHub closing issues and explicit `related to` or `relate
 |                                     | Verify the head and execute idempotent writes |
 
 Models investigate and write. They do not decide which commit was reviewed, whether a comment can be posted, what verdict a severity produces, or whether a GitHub mutation should be retried.
-
-The final deterministic `ReviewUsageCollection` sibling collects stored model usage after routed model work and provider cleanup have settled. See [Cost accounting](cost-telemetry.md) for the recovery and cleanup contract.
 
 ## Trust and failure boundaries
 
