@@ -2,7 +2,7 @@ import { Agent, Block, evaluate, Include, type AML } from "@aml-jsx/sdk"
 import { z } from "zod"
 
 import { prepareGate, type GateDeltaMode } from "../../lib/review-gate.js"
-import { REVIEW_POLICY_INCLUDE_LIMIT_BYTES } from "../../prompt-limits.js"
+import { REVIEW_POLICY_INCLUDE_LIMIT_BYTES } from "../../config.js"
 import { REVIEW_CONTEXT_PATHS } from "../context/files.js"
 import { ReviewContextPrompt } from "../context/prompt.js"
 import { useReviewContext } from "../context/review-context.js"

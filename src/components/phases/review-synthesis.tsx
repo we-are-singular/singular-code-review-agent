@@ -7,7 +7,7 @@ import {
   MAX_REVIEW_DELTA_EVIDENCE_CHARS
 } from "../../lib/review-gate.js"
 import type { ReviewFinding } from "../../lib/review-queue.js"
-import { REVIEW_POLICY_INCLUDE_LIMIT_BYTES } from "../../prompt-limits.js"
+import { REVIEW_POLICY_INCLUDE_LIMIT_BYTES } from "../../config.js"
 import { ReviewContextPrompt } from "../context/prompt.js"
 import { useReviewContext } from "../context/review-context.js"
 

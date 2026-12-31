@@ -2,7 +2,7 @@ import type { AML } from "@aml-jsx/sdk"
 
 import { applyReviewBanner, enforceReviewBodyLimit } from "../../lib/render/review-body.js"
 import { serializeReviewPayload } from "../../services/github/review-serializer.js"
-import type { PublishedReview, ReviewDraft } from "../../types/review.js"
+import type { PublishedReview } from "../../types/review.js"
 import type { PublicationExpectation } from "../../services/github/actions.js"
 import { createGitHubWriteTools, type ReviewPublicationPlan } from "../../tools/github-write.js"
 import { useReviewContext } from "../context/review-context.js"
@@ -13,39 +13,28 @@ export const ReviewPublication: AML.Component = async () => {
   const { actions, github, model, outcome, routing } = review
   const { gate, body } = routing.get()
 
-  let draft: ReviewDraft
-  if (gate.decision === "review") {
-    const validated = review.queue.finalize()
-    draft = {
-      status: "reviewed",
-      gate,
-      lanes: review.queue.completed(),
-      audit: { findings: review.queue.audited() },
-      validated: validated.queue,
-      body
-    }
-  } else {
-    draft = {
-      status: gate.decision === "answer" ? "answered" : "no-review",
-      gate,
-      body
-    }
-  }
-
   let published: PublishedReview
   let plan: ReviewPublicationPlan
   let expectation: PublicationExpectation
 
-  if (draft.status === "reviewed") {
-    const body = enforceReviewBodyLimit(applyReviewBanner(draft.body, model))
-    const validated = { ...draft.validated, conclusion: body }
+  if (gate.decision === "review") {
+    const reviewBody = enforceReviewBodyLimit(applyReviewBanner(body, model))
+    const validated = { ...review.queue.finalize().queue, conclusion: reviewBody }
     const payload = serializeReviewPayload(validated)
-    published = { ...draft, body, validated, payload }
+    published = {
+      status: "reviewed",
+      gate,
+      lanes: review.queue.completed(),
+      audit: { findings: review.queue.audited() },
+      validated,
+      body: reviewBody,
+      payload
+    }
     plan = { kind: "review", prNumber: github.request.prNumber, payload, replies: validated.replies }
     expectation = { kind: "review", replies: validated.replies.length }
   } else {
-    published = draft
-    plan = { kind: "pr-comment", prNumber: github.request.prNumber, body: draft.body }
+    published = { status: gate.decision === "answer" ? "answered" : "no-review", gate, body }
+    plan = { kind: "pr-comment", prNumber: github.request.prNumber, body }
     expectation = { kind: "pr-comment" }
   }
 
